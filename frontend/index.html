@@ -1,0 +1,552 @@
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Stratus — Weather Intelligence</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+--sky-dawn: #1a1a2e;
+--sky-day: #0d1b3e;
+--accent: #5b9cf6;
+--gold: #f5c842;
+--mist: rgba(255,255,255,0.06);
+--card-bg: rgba(255,255,255,0.05);
+--border: rgba(255,255,255,0.10);
+}
+
+
+* { box-sizing: border-box; }
+
+body {
+font-family: 'DM Sans', sans-serif;
+background: var(--sky-day);
+color: #e8edf5;
+min-height: 100vh;
+overflow-x: hidden;
+}
+
+/* Animated sky background */
+.sky-bg {
+position: fixed;
+inset: 0;
+z-index: 0;
+background: linear-gradient(160deg, #060d1f 0%, #0d2150 40%, #1a3a6e 75%, #0f2340 100%);
+overflow: hidden;
+}
+
+.sky-bg::before {
+content: '';
+position: absolute;
+inset: 0;
+background:
+radial-gradient(ellipse 80% 60% at 20% 10%, rgba(91,156,246,0.12) 0%, transparent 60%),
+radial-gradient(ellipse 60% 50% at 80% 80%, rgba(120,80,200,0.08) 0%, transparent 60%);
+animation: aurora 12s ease-in-out infinite alternate;
+}
+
+@keyframes aurora {
+0% { opacity: 0.6; transform: scale(1) rotate(0deg); }
+100% { opacity: 1; transform: scale(1.1) rotate(2deg); }
+}
+
+/* Stars */
+.stars {
+position: absolute;
+inset: 0;
+background-image:
+radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,0.6) 0%, transparent 100%),
+radial-gradient(1px 1px at 30% 60%, rgba(255,255,255,0.4) 0%, transparent 100%),
+radial-gradient(1px 1px at 50% 15%, rgba(255,255,255,0.5) 0%, transparent 100%),
+radial-gradient(1px 1px at 70% 40%, rgba(255,255,255,0.3) 0%, transparent 100%),
+radial-gradient(1px 1px at 85% 70%, rgba(255,255,255,0.5) 0%, transparent 100%),
+radial-gradient(1px 1px at 95% 10%, rgba(255,255,255,0.4) 0%, transparent 100%),
+radial-gradient(1px 1px at 15% 85%, rgba(255,255,255,0.3) 0%, transparent 100%),
+radial-gradient(1px 1px at 40% 90%, rgba(255,255,255,0.5) 0%, transparent 100%),
+radial-gradient(1.5px 1.5px at 60% 55%, rgba(255,255,255,0.6) 0%, transparent 100%),
+radial-gradient(1px 1px at 75% 25%, rgba(255,255,255,0.4) 0%, transparent 100%);
+animation: twinkle 6s ease-in-out infinite alternate;
+}
+
+@keyframes twinkle {
+0% { opacity: 0.7; }
+100% { opacity: 1; }
+}
+
+.content { position: relative; z-index: 1; }
+
+/* Glass cards */
+.glass {
+background: var(--card-bg);
+backdrop-filter: blur(20px);
+-webkit-backdrop-filter: blur(20px);
+border: 1px solid var(--border);
+border-radius: 20px;
+}
+
+.glass-light {
+background: rgba(255,255,255,0.08);
+backdrop-filter: blur(16px);
+-webkit-backdrop-filter: blur(16px);
+border: 1px solid rgba(255,255,255,0.14);
+border-radius: 16px;
+}
+
+h1, h2, .serif { font-family: 'DM Serif Display', serif; }
+
+/* Search input */
+.search-input {
+background: rgba(255,255,255,0.08);
+border: 1px solid rgba(255,255,255,0.15);
+color: white;
+outline: none;
+transition: all 0.3s;
+border-radius: 50px;
+}
+
+.search-input:focus {
+border-color: var(--accent);
+background: rgba(91,156,246,0.1);
+box-shadow: 0 0 0 3px rgba(91,156,246,0.15);
+}
+
+.search-input::placeholder { color: rgba(255,255,255,0.35); }
+
+/* Buttons */
+.btn-primary {
+background: var(--accent);
+color: white;
+border: none;
+cursor: pointer;
+transition: all 0.25s;
+border-radius: 50px;
+font-weight: 500;
+}
+.btn-primary:hover {
+background: #4a8de0;
+transform: translateY(-1px);
+box-shadow: 0 8px 24px rgba(91,156,246,0.35);
+}
+.btn-primary:active { transform: translateY(0); }
+
+/* Metric pill */
+.metric-pill {
+background: rgba(255,255,255,0.06);
+border: 1px solid rgba(255,255,255,0.1);
+border-radius: 12px;
+padding: 12px 16px;
+transition: background 0.2s;
+}
+.metric-pill:hover { background: rgba(255,255,255,0.1); }
+
+/* Trend bar */
+.trend-bar {
+height: 4px;
+background: linear-gradient(90deg, var(--accent), #a78bfa);
+border-radius: 2px;
+transition: width 0.8s ease;
+}
+
+/* Day card */
+.day-card {
+background: rgba(255,255,255,0.05);
+border: 1px solid rgba(255,255,255,0.09);
+border-radius: 16px;
+transition: all 0.25s;
+cursor: default;
+}
+.day-card:hover {
+background: rgba(255,255,255,0.09);
+transform: translateY(-2px);
+}
+.day-card.predicted {
+border-color: rgba(167,139,250,0.3);
+background: rgba(167,139,250,0.06);
+}
+
+/* Hourly bar */
+.hour-item {
+display: flex;
+flex-direction: column;
+align-items: center;
+gap: 6px;
+padding: 10px 8px;
+border-radius: 12px;
+transition: background 0.2s;
+min-width: 56px;
+}
+.hour-item:hover { background: rgba(255,255,255,0.08); }
+
+/* Temp bar visualization */
+.temp-bar-wrap {
+width: 6px;
+height: 40px;
+background: rgba(255,255,255,0.1);
+border-radius: 3px;
+overflow: hidden;
+display: flex;
+align-items: flex-end;
+}
+.temp-bar-fill {
+width: 100%;
+background: linear-gradient(to top, var(--accent), #a78bfa);
+border-radius: 3px;
+transition: height 0.6s ease;
+}
+
+/* Loading spinner */
+.spinner {
+border: 3px solid rgba(255,255,255,0.1);
+border-top-color: var(--accent);
+border-radius: 50%;
+width: 36px; height: 36px;
+animation: spin 0.8s linear infinite;
+margin: auto;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Fade in */
+.fade-in {
+animation: fadeIn 0.6s ease forwards;
+}
+@keyframes fadeIn {
+from { opacity: 0; transform: translateY(16px); }
+to { opacity: 1; transform: translateY(0); }
+}
+
+/* Trend badge */
+.trend-warming { color: #fbbf24; }
+.trend-cooling { color: var(--accent); }
+.trend-stable { color: #6ee7b7; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 2px; }
+
+/* Error toast */
+#error-toast {
+background: rgba(239,68,68,0.15);
+border: 1px solid rgba(239,68,68,0.3);
+color: #fca5a5;
+border-radius: 12px;
+}
+
+/* Responsive */
+@media (max-width: 640px) {
+.hide-mobile { display: none; }
+}
+
+
+</style>
+</head>
+<body>
+
+<!-- Sky background -->
+
+<div class="sky-bg">
+<div class="stars"></div>
+</div>
+
+<div class="content min-h-screen px-4 py-8 max-w-5xl mx-auto">
+
+<!-- Header -->
+
+<header class="text-center mb-10 fade-in">
+<h1 class="text-4xl md:text-5xl mb-2" style="letter-spacing:-0.5px;">
+Stratus
+<span style="color:var(--accent); font-style:italic;"> Weather</span>
+</h1>
+<p class="text-sm text-white/40 tracking-widest uppercase font-light">Powered by Open-Meteo · ML Predictions</p>
+</header>
+
+<!-- Search -->
+
+<div class="flex gap-3 mb-8 fade-in max-w-xl mx-auto" style="animation-delay:0.1s">
+<input
+id="city-input"
+type="text"
+placeholder="Search city... (e.g. Tokyo, New York)"
+class="search-input flex-1 px-5 py-3 text-sm"
+onkeydown="if(event.key==='Enter') fetchWeather()"
+/>
+<button class="btn-primary px-6 py-3 text-sm" onclick="fetchWeather()">Search</button>
+<button class="btn-primary px-4 py-3 text-sm" onclick="fetchByLocation()" title="Use my location">📍</button>
+</div>
+
+<!-- Error -->
+
+<div id="error-toast" class="hidden max-w-xl mx-auto px-5 py-3 mb-6 text-sm text-center"></div>
+
+<!-- Loading -->
+
+<div id="loading" class="hidden py-16 text-center">
+<div class="spinner mb-4"></div>
+<p class="text-white/40 text-sm">Fetching weather data…</p>
+</div>
+
+<!-- Main content -->
+
+<div id="weather-content" class="hidden fade-in">
+
+```
+<!-- Current weather card -->
+<div class="glass p-6 md:p-8 mb-5" id="current-card">
+<div class="flex flex-col md:flex-row md:items-start md:justify-between gap-6">
+
+<!-- Left: location + main temp -->
+<div>
+<div class="flex items-center gap-2 mb-3">
+<span class="text-white/40 text-xs uppercase tracking-widest">📍</span>
+<span id="location-name" class="text-white/70 text-sm font-medium"></span>
+</div>
+<div class="flex items-end gap-4 mb-3">
+<span id="current-emoji" class="text-6xl leading-none"></span>
+<div>
+<div id="current-temp" class="text-7xl font-light leading-none" style="font-family:'DM Serif Display',serif;"></div>
+<div id="current-desc" class="text-white/55 text-base mt-1"></div>
+</div>
+</div>
+<div class="text-white/40 text-xs" id="current-time"></div>
+</div>
+
+<!-- Right: metrics grid -->
+<div class="grid grid-cols-2 md:grid-cols-2 gap-3 md:min-w-[280px]">
+<div class="metric-pill">
+<div class="text-white/40 text-xs mb-1">Feels like</div>
+<div id="feels-like" class="text-lg font-medium"></div>
+</div>
+<div class="metric-pill">
+<div class="text-white/40 text-xs mb-1">Humidity</div>
+<div id="humidity" class="text-lg font-medium"></div>
+</div>
+<div class="metric-pill">
+<div class="text-white/40 text-xs mb-1">Wind</div>
+<div id="wind" class="text-lg font-medium"></div>
+</div>
+<div class="metric-pill">
+<div class="text-white/40 text-xs mb-1">Pressure</div>
+<div id="pressure" class="text-lg font-medium"></div>
+</div>
+<div class="metric-pill">
+<div class="text-white/40 text-xs mb-1">Cloud cover</div>
+<div id="cloud" class="text-lg font-medium"></div>
+</div>
+<div class="metric-pill">
+<div class="text-white/40 text-xs mb-1">Precipitation</div>
+<div id="precip" class="text-lg font-medium"></div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- Hourly strip -->
+<div class="glass p-5 mb-5">
+<h2 class="text-sm uppercase tracking-widest text-white/40 mb-4 font-medium">Next 24 Hours</h2>
+<div id="hourly-strip" class="flex gap-1 overflow-x-auto pb-2"></div>
+</div>
+
+<!-- 7-day forecast + ML predictions -->
+<div class="glass p-5 mb-5">
+<div class="flex items-center justify-between mb-4">
+<h2 class="text-sm uppercase tracking-widest text-white/40 font-medium">7-Day Forecast</h2>
+<span id="trend-badge" class="text-xs px-3 py-1 rounded-full" style="background:rgba(255,255,255,0.07)"></span>
+</div>
+<div id="daily-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2 mb-4"></div>
+
+<!-- ML predictions -->
+<div class="border-t border-white/10 pt-4 mt-2">
+<h2 class="text-sm uppercase tracking-widest text-white/40 mb-3 font-medium flex items-center gap-2">
+<span style="color:#a78bfa">✦</span> ML Prediction (next 3 days)
+</h2>
+<div id="prediction-grid" class="grid grid-cols-3 gap-2"></div>
+<p class="text-white/25 text-xs mt-3">* Predictions use Linear Regression on historical 7-day temperature trends.</p>
+</div>
+</div>
+
+<!-- Sunrise/Sunset -->
+<div class="grid grid-cols-2 gap-4 mb-5">
+<div class="glass-light p-4 text-center">
+<div class="text-3xl mb-1">🌅</div>
+<div class="text-white/40 text-xs uppercase tracking-wider mb-1">Sunrise</div>
+<div id="sunrise" class="text-lg font-medium"></div>
+</div>
+<div class="glass-light p-4 text-center">
+<div class="text-3xl mb-1">🌇</div>
+<div class="text-white/40 text-xs uppercase tracking-wider mb-1">Sunset</div>
+<div id="sunset" class="text-lg font-medium"></div>
+</div>
+</div>
+```
+
+</div>
+
+<!-- Placeholder (initial state) -->
+
+<div id="placeholder" class="text-center py-20 fade-in text-white/20">
+<div class="text-6xl mb-4">🌤️</div>
+<p class="text-lg serif italic">Enter a city to begin</p>
+<p class="text-sm mt-2">7-day forecast · ML predictions · Live data</p>
+</div>
+
+<!-- Footer -->
+
+<footer class="text-center text-white/20 text-xs mt-10">
+Data: Open-Meteo (free, open-source) · Backend: FastAPI · ML: scikit-learn Linear Regression
+</footer>
+</div>
+
+<script>
+const API = 'http://localhost:8000';
+
+async function fetchWeather() {
+const city = document.getElementById('city-input').value.trim();
+if (!city) return showError('Please enter a city name.');
+await loadWeather(`${API}/api/weather?city=${encodeURIComponent(city)}`);
+}
+
+async function fetchByLocation() {
+if (!navigator.geolocation) return showError('Geolocation not supported.');
+navigator.geolocation.getCurrentPosition(
+pos => loadWeather(`${API}/api/weather?lat=${pos.coords.latitude}&lon=${pos.coords.longitude}`),
+() => showError('Could not get location. Please search manually.')
+);
+}
+
+async function loadWeather(url) {
+showLoading(true);
+hideError();
+try {
+const res = await fetch(url);
+const data = await res.json();
+if (!res.ok) throw new Error(data.detail || 'API error');
+render(data);
+} catch(e) {
+showError(e.message);
+} finally {
+showLoading(false);
+}
+}
+
+function render(d) {
+const cur = d.current;
+const loc = d.location;
+
+// Location
+document.getElementById('location-name').textContent =
+`${loc.name}${loc.country ? ', ' + loc.country : ''}`;
+
+// Current
+document.getElementById('current-emoji').textContent = cur.emoji;
+document.getElementById('current-temp').textContent = `${cur.temperature}°C`;
+document.getElementById('current-desc').textContent = cur.description;
+document.getElementById('current-time').textContent =
+'Updated: ' + new Date(cur.time).toLocaleString();
+
+document.getElementById('feels-like').textContent = `${cur.feels_like}°C`;
+document.getElementById('humidity').textContent = `${cur.humidity}%`;
+document.getElementById('wind').textContent = `${cur.wind_speed} mph`;
+document.getElementById('pressure').textContent = `${cur.pressure} hPa`;
+document.getElementById('cloud').textContent = `${cur.cloud_cover}%`;
+document.getElementById('precip').textContent = `${cur.precipitation} mm`;
+
+// Hourly
+const hourlyEl = document.getElementById('hourly-strip');
+const temps = d.hourly.map(h => h.temp);
+const minT = Math.min(...temps), maxT = Math.max(...temps);
+hourlyEl.innerHTML = d.hourly.map(h => {
+const t = new Date(h.time);
+const pct = maxT > minT ? Math.round(((h.temp - minT) / (maxT - minT)) * 100) : 50;
+const hStr = t.getHours().toString().padStart(2,'0') + ':00';
+return `
+<div class="hour-item">
+<span class="text-xs text-white/40">${hStr}</span>
+<div class="temp-bar-wrap">
+<div class="temp-bar-fill" style="height:${pct}%"></div>
+</div>
+<span class="text-xs font-medium">${h.temp}°</span>
+<span class="text-xs text-white/40">${h.precip_prob}%💧</span>
+</div>
+`;
+}).join('');
+
+// Daily
+const dailyEl = document.getElementById('daily-grid');
+dailyEl.innerHTML = d.daily.map((day, i) => {
+const dt = new Date(day.date + 'T12:00:00');
+const dStr = i === 0 ? 'Today' : dt.toLocaleDateString('en', { weekday: 'short' });
+return `
+<div class="day-card p-3 text-center">
+<div class="text-xs text-white/40 mb-1">${dStr}</div>
+<div class="text-2xl mb-1">${day.emoji}</div>
+<div class="text-sm font-medium">${day.temp_max}°</div>
+<div class="text-xs text-white/40">${day.temp_min}°</div>
+<div class="text-xs text-white/30 mt-1">${day.precip_sum}mm</div>
+</div>
+`;
+}).join('');
+
+// ML Predictions
+const pred = d.predictions;
+const predEl = document.getElementById('prediction-grid');
+predEl.innerHTML = pred.dates.map((date, i) => {
+const dt = new Date(date + 'T12:00:00');
+const dStr = dt.toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric' });
+return `
+<div class="day-card predicted p-3 text-center">
+<div class="text-xs mb-1" style="color:rgba(167,139,250,0.7)">${dStr}</div>
+<div class="text-xl mb-1">🔮</div>
+<div class="text-sm font-medium">${pred.predicted_max[i]}°</div>
+<div class="text-xs" style="color:rgba(167,139,250,0.5)">${pred.predicted_min[i]}°</div>
+</div>
+`;
+}).join('');
+
+// Trend badge
+const trendEl = document.getElementById('trend-badge');
+const trendMap = {
+warming: { label: '↑ Warming trend', cls: 'trend-warming' },
+cooling: { label: '↓ Cooling trend', cls: 'trend-cooling' },
+stable: { label: '→ Stable', cls: 'trend-stable' },
+};
+const t = trendMap[pred.trend] || trendMap.stable;
+trendEl.textContent = t.label;
+trendEl.className = `text-xs px-3 py-1 rounded-full font-medium ${t.cls}`;
+trendEl.style.background = 'rgba(255,255,255,0.07)';
+
+// Sunrise / Sunset
+const today = d.daily[0];
+document.getElementById('sunrise').textContent =
+today.sunrise ? new Date(today.sunrise).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) : '--';
+document.getElementById('sunset').textContent =
+today.sunset ? new Date(today.sunset ).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) : '--';
+
+// Show content
+document.getElementById('placeholder').classList.add('hidden');
+document.getElementById('weather-content').classList.remove('hidden');
+document.getElementById('weather-content').classList.add('fade-in');
+}
+
+function showLoading(v) {
+document.getElementById('loading').classList.toggle('hidden', !v);
+if (v) {
+document.getElementById('weather-content').classList.add('hidden');
+document.getElementById('placeholder').classList.add('hidden');
+}
+}
+
+function showError(msg) {
+const el = document.getElementById('error-toast');
+el.textContent = '⚠️ ' + msg;
+el.classList.remove('hidden');
+showLoading(false);
+}
+
+function hideError() {
+document.getElementById('error-toast').classList.add('hidden');
+}
+</script>
+
+</body>
+</html>
